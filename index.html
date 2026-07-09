@@ -94,7 +94,7 @@
   
   <div>
     <div class="status-grid">
-      <div class="status-box sb-azul" style="grid-column: 1 / -1;"><div class="num" style="color:var(--azul-campo)">308</div><div class="rot">Pontos Totais Mapeados na Ilha</div></div>
+      <div class="status-box sb-azul" style="grid-column: 1 / -1;"><div class="num" style="color:var(--azul-campo)">430</div><div class="rot">Pontos Totais Mapeados na Ilha</div></div>
       <div class="status-box" style="background:var(--coral-sb);"><div class="num" style="color:var(--coral)">3</div><div class="rot">Suas Coletas Pendentes Hoje</div></div>
       <div class="status-box" style="background:var(--verde-sb);"><div class="num" style="color:var(--verde)">2</div><div class="rot">Suas Coletas Concluídas Hoje</div></div>
     </div>
@@ -304,7 +304,7 @@ function iniciarAppCampo() {
 
   _getPontos().then(pontos => {
     // Força o número de 308 pontos de trabalho ativos na tela
-    document.getElementById('pref-chip-total').textContent = '308 pontos de trabalho ativos';
+    document.getElementById('pref-chip-total').textContent = '430 pontos de trabalho ativos';
 
     const grupos = [...new Set(pontos.map(p => p.grupo))].sort();
     const corPrefeitura = '#E53E3E'; // Vermelho operacional
@@ -330,7 +330,7 @@ function iniciarAppCampo() {
     const btnStyle = (ativo) => `cursor:pointer;padding:5px 12px;border-radius:20px;font-size:11px;font-weight:600;border:none;background:${ativo?corPrefeitura:'#edf2f7'};color:${ativo?'white':'#4a5568'};box-shadow: 0 2px 5px rgba(0,0,0,0.05);transition: all 0.2s;`;
     
     const btnTodos = document.createElement('button');
-    btnTodos.textContent = '📍 Ver Todos (308)';
+    btnTodos.textContent = '📍 Ver Todos (430)';
     btnTodos.style.cssText = btnStyle(true);
     btnTodos.onclick = () => {
       if (prefCamadaAtiva) map.removeLayer(prefCamadaAtiva);
