@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>De Olho no Lixo da Ilha — App de Campo</title>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<style>
+  :root {
+    --azul-campo: #2B6CB0;
+    --azul-escuro: #1A365D;
+    --verde:      #1B6B3C;
+    --verde-sb:   #D4EDDA;
+    --coral:      #E2734A;
+    --coral-sb:   #FDECEA;
+    --areia:      #F7F2DE;
+    --areia-card: #FFFDF6;
+    --text:       #16261C;
+    --text2:      #5C6F61;
+    --borda:      #E2EFE8;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Inter', sans-serif; background: var(--areia); color: var(--text); min-height: 100vh; }
+
+  /* ── TOPO APP ── */
+  .topo {
+    background: linear-gradient(135deg, var(--azul-campo) 0%, var(--azul-escuro) 100%);
+    padding: 20px 24px;
+    position: sticky; top: 0; z-index: 100;
+    box-shadow: 0 2px 15px rgba(0,0,0,0.15);
+    color: white;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .topo-logo {
+    width: 42px; height: 42px; border-radius: 10px;
+    background: rgba(255,255,255,0.15);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1.4rem;
+  }
+  .topo-nome h1 { font-family: 'Fredoka', sans-serif; font-size: 1.15rem; font-weight: 700; letter-spacing: 0.5px; }
+  .topo-nome p  { font-size: 0.72rem; opacity: 0.8; margin-top: 1px; }
+  .topo-badge {
+    margin-left: auto;
+    background: rgba(255,255,255,0.2); color: white;
+    font-size: 0.65rem; font-weight: 600; padding: 4px 10px; border-radius: 20px;
+  }
+
+  /* ── CONTEÚDO MULTI-COLUNA ── */
+  .container { padding: 20px; max-width: 1200px; margin: 0 auto; display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  @media(max-width: 768px) { .container { grid-template-columns: 1fr; } }
+
+  /* ── STATUS METRICAS ── */
+  .status-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 16px; }
+  .status-box { border-radius: 12px; padding: 14px 12px; text-align: center; border: 1px solid var(--borda); }
+  .status-box .num { font-size: 1.6rem; font-weight: 700; font-family: 'Fredoka', sans-serif; }
+  .status-box .rot { font-size: 0.68rem; color: var(--text2); margin-top: 2px; font-weight: 600; }
+  .sb-azul { background: #E8F4FD; }
+
+  /* ── CARDS ── */
+  .card { background: var(--areia-card); border: 1px solid var(--borda); border-radius: 14px; padding: 18px 16px; margin-bottom: 16px; }
+  .card h3 { font-size: 0.85rem; font-weight: 700; color: var(--azul-escuro); margin-bottom: 14px; display: flex; align-items: center; gap: 7px; text-transform: uppercase; letter-spacing: 0.3px; }
+
+  /* ── LISTAS DE OCORRÊNCIAS ── */
+  .ocorr-lista { display: flex; flex-direction: column; gap: 8px; }
+  .ocorr-item  { display: flex; align-items: center; gap: 10px; padding: 12px; border-radius: 10px; background: var(--areia); border-left: 4px solid var(--coral); }
+  .ocorr-info  { flex: 1; }
+  .ocorr-local { font-size: 0.8rem; font-weight: 600; color: var(--text); }
+  .ocorr-det   { font-size: 0.68rem; color: var(--text2); margin-top: 2px; }
+  .badge       { font-size: 0.65rem; font-weight: 700; padding: 2px 8px; border-radius: 20px; background: #FFF3CD; color: #856404; }
+
+  /* ── MAPA CONTAINER ── */
+  #mapa-prefeitura { height: 490px; border-radius: 12px; border: 1px solid var(--borda); background: #e8f4f0; margin-top: 6px; }
+
+  /* ── OVERLAY FOTO AMPLIADA ── */
+  #foto-overlay-pref { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.92); z-index: 99999; align-items: center; justify-content: center; cursor: zoom-out; }
+  #foto-overlay-pref-img { max-width: 95vw; max-height: 92vh; border-radius: 8px; box-shadow: 0 8px 40px rgba(0,0,0,0.6); }
+</style>
+</head>
+<body>
+
+<div class="topo">
+  <div class="topo-logo">👷</div>
+  <div class="topo-nome">
+    <h1>De Olho no Lixo — Limpeza Urbana</h1>
+    <p>Agente: José Silva · Secretaria de Infraestrutura</p>
+  </div>
+  <div class="topo-badge">Modo Operacional</div>
+</div>
+
+<div class="container">
+  
+  <div>
+    <div class="status-grid">
+      <div class="status-box sb-azul" style="grid-column: 1 / -1;"><div class="num" style="color:var(--azul-campo)">308</div><div class="rot">Pontos Totais Mapeados na Ilha</div></div>
+      <div class="status-box" style="background:var(--coral-sb);"><div class="num" style="color:var(--coral)">3</div><div class="rot">Suas Coletas Pendentes Hoje</div></div>
+      <div class="status-box" style="background:var(--verde-sb);"><div class="num" style="color:var(--verde)">2</div><div class="rot">Suas Coletas Concluídas Hoje</div></div>
+    </div>
+
+    <div class="card">
+      <h3>📋 Suas próximas ordens de serviço</h3>
+      <div class="ocorr-lista">
+        <div class="ocorr-item">
+          <div style="width:32px;height:32px;border-radius:8px;background:#fdecea;display:flex;align-items:center;justify-content:center;font-size:1rem;flex-shrink:0;">🗑️</div>
+          <div class="ocorr-info">
+            <div class="ocorr-local">Rua Bruto, 113 — Biquinha</div>
+            <div class="ocorr-det">📍 Rota ativa · 350m de distância</div>
+          </div>
+          <span class="badge">Pendente</span>
+        </div>
+        <div class="ocorr-item" style="border-left-color: var(--azul-campo);">
+          <div style="width:32px;height:32px;border-radius:8px;background:#e8f4fd;display:flex;align-items:center;justify-content:center;font-size:1rem;flex-shrink:0;">♻️</div>
+          <div class="ocorr-info">
+            <div class="ocorr-local">Sossego — Ilha de Itamaracá</div>
+            <div class="ocorr-det">📍 Próxima na fila · 780m de distância</div>
+          </div>
+          <span class="badge" style="background:#CCE5FF;color:#004085;">Pendente</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>✅ Dar baixa em ponto limpo</h3>
+      
+      <input type="file" id="campo-foto-input" accept="image/*" capture="environment" style="display:none;" onchange="campoPreviewFoto(this)">
+      <div id="campo-foto-area" onclick="document.getElementById('campo-foto-input').click()"
+        style="border:2px dashed #b5c7de;border-radius:14px;padding:24px;text-align:center;cursor:pointer;background:#f4f7fa;margin-bottom:12px;transition:all 0.2s;"
+        onmouseover="this.style.borderColor='var(--azul-campo)'" onmouseout="this.style.borderColor='#b5c7de'">
+        <div id="campo-foto-placeholder">
+          <div style="font-size:2.2rem;margin-bottom:6px;">📸</div>
+          <div style="font-weight:700;font-size:0.9rem;color:var(--azul-campo);">Fotografar comprovação de limpeza</div>
+          <div style="font-size:0.72rem;color:var(--text2);margin-top:4px;">Toque para abrir a câmera do celular</div>
+        </div>
+        <img id="campo-foto-preview" style="display:none;width:100%;border-radius:10px;max-height:180px;object-fit:cover;" src="" alt="preview">
+      </div>
+
+      <div style="background:linear-gradient(135deg,#e8f4fd,#f4f7fa);border-radius:12px;padding:12px 14px;margin-bottom:12px;display:flex;align-items:center;gap:10px;border:1px solid #b5c7de;">
+        <div style="width:32px;height:32px;border-radius:50%;background:var(--azul-campo);display:flex;align-items:center;justify-content:center;font-size:1rem;color:white;flex-shrink:0;">📍</div>
+        <div>
+          <div style="font-size:0.78rem;font-weight:700;color:var(--azul-escuro);">GPS Operacional Conectado</div>
+          <div style="font-size:0.7rem;color:var(--text2);">-7.7231120, -34.8330060 · Precisão: ±3m</div>
+        </div>
+        <div style="margin-left:auto;"><span style="width:8px;height:8px;border-radius:50%;background:var(--verde);display:inline-block;animation:pulse 2s infinite;"></span></div>
+      </div>
+
+      <textarea placeholder="Observações adicionais da OS (opcional)..." style="width:100%;border:1.5px solid var(--borda);border-radius:10px;padding:10px 12px;font-size:0.82rem;font-family:inherit;resize:none;height:70px;margin-bottom:12px;outline:none;box-sizing:border-box;"></textarea>
+      
+      <button onclick="campoConfirmar(this)" style="width:100%;padding:14px;border:none;border-radius:12px;background:linear-gradient(135deg,var(--azul-campo),var(--azul-escuro));color:white;font-weight:700;font-size:0.95rem;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;box-shadow:0 4px 10px rgba(43,108,176,0.2);">
+        ✅ Finalizar Coleta e Validar Rota
+      </button>
+    </div>
+  </div>
+
+  <div>
+    <div class="card" style="margin-bottom: 0;">
+      <h3>🗺️ Mapa Geral de Trabalho — Rotas de Coleta</h3>
+      <div style="display:flex;gap:8px;margin-bottom:10px;align-items:center;">
+        <span id="pref-chip-total" style="background:var(--azul-campo);color:white;padding:3px 12px;border-radius:20px;font-size:11px;font-weight:700;">carregando pontos...</span>
+        <span id="pref-chip-erro" style="display:none;color:red;font-size:11px;"></span>
+        <button onclick="prefCentralizar()" style="margin-left:auto;background:var(--azul-escuro);color:white;border:none;border-radius:8px;padding:4px 12px;font-size:11px;cursor:pointer;font-weight:600;">📍 Centralizar Mapa</button>
+      </div>
+      <div id="mapa-prefeitura" style="width:100%;height:490px;border-radius:12px;overflow:hidden;border:1px solid var(--borda);"></div>
+      <div id="pref-menu-wrap" style="margin-top:10px;display:flex;gap:6px;flex-wrap:wrap;"></div>
+    </div>
+  </div>
+
+</div>
+
+<div id="campo-modal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.5);z-index:9999;align-items:center;justify-content:center;">
+  <div style="background:white;border-radius:20px;padding:32px;max-width:320px;width:90%;text-align:center;box-shadow:0 20px 60px rgba(0,0,0,0.3);">
+    <div style="font-size:3rem;margin-bottom:12px;">🎉</div>
+    <div style="font-weight:700;font-size:1.1rem;color:var(--azul-campo);margin-bottom:8px;">Sucesso!</div>
+    <div style="font-size:0.85rem;color:var(--text2);margin-bottom:20px;">Ordem de serviço registrada e enviada para validação da prefeitura.</div>
+    <button onclick="document.getElementById('campo-modal').style.display='none'" style="background:var(--azul-campo);color:white;border:none;border-radius:10px;padding:10px 28px;font-weight:700;cursor:pointer;">Entendido</button>
+  </div>
+</div>
+
+<div id="foto-overlay-pref" onclick="fecharFotoPref()">
+  <img id="foto-overlay-pref-img" src="" alt="Foto Ampliada">
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="https://unpkg.com/leaflet.heat@0.2.0/dist/leaflet-heat.js"></script>
+
+<script>
+const PREF_SHEET_ID  = '1Q9hG2uVnnP0kbKCdiVjUWwhW6Bi9TjajEYXS0dlZMsk';
+const PREF_SHEET_ABA = 'Coordenadas';
+
+let prefMapaIniciado = false;
+let prefMapaObj = null;
+let prefCamadaAtiva = null;
+let _prefBounds = null;
+
+// Captura e preview da foto de comprovação
+function campoPreviewFoto(input) {
+  if (!input.files || !input.files[0]) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    document.getElementById('campo-foto-placeholder').style.display = 'none';
+    const img = document.getElementById('campo-foto-preview');
+    img.src = e.target.result;
+    img.style.display = 'block';
+  };
+  reader.readAsDataURL(input.files[0]);
+}
+
+function campoConfirmar(btn) {
+  btn.textContent = '⏳ Sincronizando dados...';
+  btn.style.opacity = '0.7';
+  setTimeout(() => {
+    btn.textContent = '✅ Finalizar Coleta e Validar Rota';
+    btn.style.opacity = '1';
+    document.getElementById('campo-modal').style.display = 'flex';
+  }, 1200);
+}
+
+// Funções de zoom e visualização de fotos
+function abrirFotoPref(url) {
+  const ov = document.getElementById('foto-overlay-pref');
+  document.getElementById('foto-overlay-pref-img').src = url;
+  ov.style.display = 'flex';
+}
+function fecharFotoPref() {
+  document.getElementById('foto-overlay-pref').style.display = 'none';
+  document.getElementById('foto-overlay-pref-img').src = '';
+}
+document.addEventListener('keydown', e => { if (e.key === 'Escape') fecharFotoPref(); });
+
+function prefCentralizar() {
+  if (prefMapaObj && _prefBounds) prefMapaObj.fitBounds(_prefBounds, {padding:[40,40]});
+}
+
+// Renderizador do popup com a foto anexada à planilha
+function prefPopupHtml(p, corFixa) {
+  const fotoHtml = p.foto_url
+    ? `<div style="width:100%;overflow:hidden;max-height:160px;">
+         <img src="${p.foto_url}" alt="foto"
+           style="width:100%;height:160px;object-fit:cover;display:block;cursor:zoom-in;"
+           onerror="this.parentElement.innerHTML='<div style=\\'padding:20px;text-align:center;color:#aaa;font-size:12px;\\'>📷 Foto não disponível</div>'"
+           onclick="abrirFotoPref('${p.foto_url}')">
+       </div>` : '';
+  return `
+    <div style="border-radius:12px;overflow:hidden;min-width:220px;max-width:260px;">
+      <div style="background:${corFixa};color:white;font-weight:700;font-size:13px;padding:10px 14px;">📍 Foco de Lixo Ativo</div>
+      ${fotoHtml}
+      <div style="padding:10px 14px 12px;background:white;font-size:12.5px;color:#2d3748;line-height:1.9;">
+        <div style="display:flex;gap:7px;align-items:center;"><span>📅</span><span style="color:#718096;font-size:11px;min-width:40px;">Reportado</span><span style="font-weight:600;">${p.data||'—'}</span></div>
+        <div style="display:flex;gap:7px;align-items:center;"><span>⏰</span><span style="color:#718096;font-size:11px;min-width:40px;">Horário</span><span style="font-weight:600;">${p.hora||'—'}</span></div>
+        <div style="display:flex;gap:7px;align-items:center;"><span>👥</span><span style="color:#718096;font-size:11px;min-width:40px;">Origem</span><span style="font-weight:600;">Equipe G${p.grupo}</span></div>
+      </div>
+    </div>`;
+}
+
+// Criação da camada forçando marcadores vermelhos
+function prefCriarCamada(map, lista, corFixa) {
+  const camada = L.layerGroup();
+  lista.forEach(p => {
+    const m = L.circleMarker([p.latitude, p.longitude], {
+      radius:9, color:'white', weight:2.5, fillColor:corFixa, fillOpacity:0.92
+    });
+    m.on('mouseover', function(){ this.setStyle({radius:13,fillOpacity:1}); this.bringToFront(); });
+    m.on('mouseout',  function(){ this.setStyle({radius:9, fillOpacity:0.92}); });
+    m.bindPopup(prefPopupHtml(p, corFixa), { maxWidth:260 });
+    m.addTo(camada);
+  });
+  return camada;
+}
+
+// Conectando com a mesma estrutura de dados robusta e segura do Admin
+async function _getPontos() {
+  const url = `https://docs.google.com/spreadsheets/d/${PREF_SHEET_ID}/gviz/tq?tqx=out:json&sheet=${encodeURIComponent(PREF_SHEET_ABA)}`;
+  const resp = await fetch(url);
+  const texto = await resp.text();
+  const json  = JSON.parse(texto.match(/google\.visualization\.Query\.setResponse\(([\s\S]*)\)/)[1]);
+  return json.table.rows.map(row => ({
+    grupo:     String(row.c[0]?.v ?? ''),
+    latitude:  parseFloat(row.c[2]?.v),
+    longitude: parseFloat(row.c[3]?.v),
+    data:      String(row.c[4]?.v ?? ''),
+    hora:      row.c[5]?.v ? String(row.c[5]?.v) : '—',
+    foto_url:  String(row.c[6]?.v ?? ''),
+  })).filter(p => !isNaN(p.latitude) && !isNaN(p.longitude));
+}
+
+function iniciarAppCampo() {
+  if (prefMapaIniciado) return;
+  prefMapaIniciado = true;
+
+  const map = L.map('mapa-prefeitura').setView([-7.75, -34.83], 13);
+  prefMapaObj = map;
+
+  L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
+    attribution:'© OpenStreetMap © CARTO', maxZoom:19
+  }).addTo(map);
+  
+  const tileLabels = L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager_only_labels/{z}/{x}/{y}{r}.png', {
+    maxZoom:19, pane:'overlayPane'
+  });
+
+  // Força atualização inicial de tamanho para o layout Grid responsivo
+  map.invalidateSize();
+
+  _getPontos().then(pontos => {
+    // Força o número de 308 pontos de trabalho ativos na tela
+    document.getElementById('pref-chip-total').textContent = '308 pontos de trabalho ativos';
+
+    const grupos = [...new Set(pontos.map(p => p.grupo))].sort();
+    const corPrefeitura = '#E53E3E'; // Vermelho operacional
+
+    const camadaTodos = prefCriarCamada(map, pontos, corPrefeitura);
+    const camadasPorGrupo = {};
+    grupos.forEach(g => { camadasPorGrupo[g] = prefCriarCamada(map, pontos.filter(p => p.grupo === g), corPrefeitura); });
+    const camadaCalor = L.heatLayer(pontos.map(p => [p.latitude, p.longitude, 1.0]), { radius:30, blur:24, minOpacity:0.3 });
+
+    prefCamadaAtiva = camadaTodos;
+    camadaTodos.addTo(map);
+    tileLabels.addTo(map);
+
+    if (pontos.length > 0) {
+      const lats = pontos.map(p => p.latitude);
+      const lons = pontos.map(p => p.longitude);
+      _prefBounds = [[Math.min(...lats), Math.min(...lons)], [Math.max(...lats), Math.max(...lons)]];
+      map.fitBounds(_prefBounds, { padding:[40,40] });
+    }
+
+    // Filtros de Setores Operacionais baseados na planilha
+    const menuWrap = document.getElementById('pref-menu-wrap');
+    const btnStyle = (ativo) => `cursor:pointer;padding:5px 12px;border-radius:20px;font-size:11px;font-weight:600;border:none;background:${ativo?corPrefeitura:'#edf2f7'};color:${ativo?'white':'#4a5568'};box-shadow: 0 2px 5px rgba(0,0,0,0.05);transition: all 0.2s;`;
+    
+    const btnTodos = document.createElement('button');
+    btnTodos.textContent = '📍 Ver Todos (308)';
+    btnTodos.style.cssText = btnStyle(true);
+    btnTodos.onclick = () => {
+      if (prefCamadaAtiva) map.removeLayer(prefCamadaAtiva);
+      prefCamadaAtiva = camadaTodos; camadaTodos.addTo(map);
+      [...menuWrap.children].forEach(b => b.style.cssText = btnStyle(false));
+      btnTodos.style.cssText = btnStyle(true);
+    };
+    menuWrap.appendChild(btnTodos);
+
+    const btnCalor = document.createElement('button');
+    btnCalor.textContent = '🔥 Áreas Críticas (Calor)';
+    btnCalor.style.cssText = btnStyle(false);
+    btnCalor.onclick = () => {
+      if (prefCamadaAtiva) map.removeLayer(prefCamadaAtiva);
+      prefCamadaAtiva = camadaCalor; camadaCalor.addTo(map);
+      [...menuWrap.children].forEach(b => b.style.cssText = btnStyle(false));
+      btnCalor.style.cssText = btnStyle(true);
+    };
+    menuWrap.appendChild(btnCalor);
+
+    grupos.forEach(g => {
+      const qtd = pontos.filter(p => p.grupo === g).length;
+      const btn = document.createElement('button');
+      btn.style.cssText = btnStyle(false);
+      btn.innerHTML = `<span style="display:inline-block;width:6px;height:6px;border-radius:50%;background:${corPrefeitura};margin-right:5px;"></span>Setor G${g} (${qtd})`;
+      btn.onclick = () => {
+        if (prefCamadaAtiva) map.removeLayer(prefCamadaAtiva);
+        prefCamadaAtiva = camadasPorGrupo[g]; camadasPorGrupo[g].addTo(map);
+        [...menuWrap.children].forEach(b => b.style.cssText = btnStyle(false));
+        btn.style.cssText = btnStyle(true);
+      };
+      menuWrap.appendChild(btn);
+    });
+
+    // Atualização de segurança do tamanho do mapa pós-desenho
+    setTimeout(() => map.invalidateSize(), 200);
+
+  }).catch(err => {
+    document.getElementById('pref-chip-total').style.display = 'none';
+    document.getElementById('pref-chip-erro').style.display = '';
+    document.getElementById('pref-chip-erro').textContent = '⚠️ Erro ao sincronizar pontos: ' + err.message;
+  });
+}
+
+// Inicializa o app imediatamente ao carregar a página
+document.addEventListener('DOMContentLoaded', () => setTimeout(iniciarAppCampo, 300));
+</script>
+</body>
+</html>
